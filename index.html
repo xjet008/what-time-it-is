@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Luxury Dynamic Clock</title>
+    <style>
+        :root {
+            /* Night Theme */
+            --bg-top: #0a0a1a;
+            --bg-bottom: #1a1025;
+            --clock-bg: rgba(20, 20, 35, 0.4);
+            --clock-border: rgba(255, 255, 255, 0.15);
+            --clock-shadow: rgba(0, 0, 0, 0.6);
+            --tick-color: rgba(255, 255, 255, 0.3);
+            --tick-hour-color: rgba(255, 255, 255, 0.9);
+            --hour-hand: #ffffff;
+            --minute-hand: rgba(255, 255, 255, 0.8);
+            --second-hand: #ff3366;
+            --center-dot: #ff3366;
+            --date-color: rgba(255, 255, 255, 0.5);
+            --brand-color: rgba(255, 255, 255, 0.9);
+        }
+
+        .day-theme {
+            /* Day Theme */
+            --bg-top: #4facfe;
+            --bg-bottom: #00f2fe;
+            --clock-bg: rgba(255, 255, 255, 0.25);
+            --clock-border: rgba(255, 255, 255, 0.5);
+            --clock-shadow: rgba(0, 50, 100, 0.2);
+            --tick-color: rgba(0, 0, 0, 0.3);
+            --tick-hour-color: rgba(0, 0, 0, 0.8);
+            --hour-hand: #1a1a1a;
+            --minute-hand: rgba(26, 26, 26, 0.8);
+            --second-hand: #ff3366;
+            --center-dot: #1a1a1a;
+            --date-color: rgba(0, 0, 0, 0.6);
+            --brand-color: rgba(0, 0, 0, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-top), var(--bg-bottom));
+            transition: background 2s ease-in-out;
+            overflow: hidden;
+            position: relative;
+            perspective: 1000px;
+        }
+
+        /* --- Dynamic Sky Elements --- */
+        .sun, .moon {
+            position: absolute;
+            border-radius: 50%;
+            transition: all 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 0;
+            opacity: 0;
+            filter: blur(1px);
+        }
+
+        .sun {
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, #fff3e0, #ffb74d, #ff9800);
+            box-shadow: 0 0 80px #ff9800, 0 0 150px #ffb74d;
+            top: 5%;
+            right: 10%;
+            transform: translateY(150px) scale(0.8);
+        }
+
+        .moon {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle at 30% 30%, #f4f6f0, #b0bec5);
+            box-shadow: 0 0 60px rgba(176, 190, 197, 0.6), inset -10px -10px 20px rgba(0,0,0,0.2);
+            top: 10%;
+            left: 10%;
+            transform: translateY(150px) scale(0.8);
+        }
+
+        .stars {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: transparent;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #fff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 40px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #fff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 90px 40px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 130px 80px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 150px 150px;
+            animation: rotateStars 100s linear infinite, twinkle 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes rotateStars {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        body.day-theme .sun { opacity: 1; transform: translateY(0) scale(1); }
+        body:not(.day-theme) .moon { opacity: 1; transform: translateY(0) scale(1); }
+        body:not(.day-theme) .stars { opacity: 1; }
+
+        /* --- Premium Clock Container --- */
+        .clock-wrapper {
+            transition: transform 0.1s ease-out;
+            transform-style: preserve-3d;
+            z-index: 10;
+        }
+
+        .clock-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            background: var(--clock-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--clock-border);
+            box-shadow: 
+                0 30px 60px var(--clock-shadow),
+                inset 0 0 20px rgba(255,255,255,0.05);
+            transition: all 1.5s ease;
+            overflow: hidden; /* Keeps the dynamic glare inside */
+        }
+
+        /* Dynamic 3D Glare Element */
+        .glare {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 60%);
+            pointer-events: none;
+            z-index: 20;
+            transition: opacity 0.5s ease;
+        }
+
+        /* --- Custom Branding --- */
+        .brand-logo {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .brand-name {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 5px;
+            color: var(--brand-color);
+            transition: color 1.5s ease;
+        }
+
+        .brand-sub {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            color: var(--date-color);
+            margin-top: 3px;
+            transition: color 1.5s ease;
+        }
+
+        /* --- Curved Date SVG --- */
+        .date-svg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 12; 
+            pointer-events: none;
+        }
+
+        .date-text {
+            fill: var(--date-color);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: fill 1.5s ease;
+        }
+
+        /* --- Clock Face & Ticks --- */
+        .clock-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+        }
+
+        .tick {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+        }
+
+        .tick::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .hour-tick::after {
+            width: 4px;
+            height: 15px;
+            top: 15px;
+            background: var(--tick-hour-color);
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        .minute-tick::after {
+            width: 2px;
+            height: 8px;
+            top: 15px;
+            background: var(--tick-color);
+        }
+
+        /* --- Clock Hands (Legs) --- */
+        .hand {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 15;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .hour-hand {
+            width: 8px;
+            height: 90px;
+            background: var(--hour-hand);
+            margin-left: -4px;
+            margin-top: -90px;
+            transform-origin: 50% 90px; 
+            clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+        }
+
+        .minute-hand {
+            width: 6px;
+            height: 130px;
+            background: var(--minute-hand);
+            margin-left: -3px;
+            margin-top: -130px;
+            transform-origin: 50% 130px; 
+            clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+        }
+
+        .second-hand {
+            width: 2px;
+            height: 165px;
+            background: var(--second-hand);
+            margin-left: -1px;
+            margin-top: -130px; 
+            transform-origin: 50% 130px; 
+            border-radius: 2px;
+            z-index: 16;
+            box-shadow: 0 0 10px var(--second-hand);
+        }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 16px;
+            height: 16px;
+            background: var(--center-dot);
+            border-radius: 50%;
+            z-index: 17;
+            border: 4px solid var(--clock-bg);
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+
+        /* --- Mobile Optimization --- */
+        @media (max-width: 450px) {
+            .clock-container { width: 300px; height: 300px; }
+            .hour-hand { height: 75px; margin-top: -75px; transform-origin: 50% 75px; }
+            .minute-hand { height: 110px; margin-top: -110px; transform-origin: 50% 110px; }
+            .second-hand { height: 140px; margin-top: -110px; transform-origin: 50% 110px; }
+            .sun { width: 120px; height: 120px; }
+            .moon { width: 100px; height: 100px; }
+            .brand-name { font-size: 16px; letter-spacing: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+    <div class="sun"></div>
+    <div class="moon"></div>
+
+    <div class="clock-wrapper" id="wrapper">
+        <div class="clock-container">
+            <div class="glare" id="glare"></div>
+
+            <div class="brand-logo">
+                <div class="brand-name"> JET </div>
+                <div class="brand-sub">CHRONOGRAPH</div>
+            </div>
+
+            <svg class="date-svg" viewBox="0 0 350 350">
+                <path id="curvePath" d="M 60 175 A 115 115 0 0 0 290 175" fill="transparent" />
+                <text class="date-text">
+                    <textPath href="#curvePath" startOffset="50%" text-anchor="middle" id="date-display"></textPath>
+                </text>
+            </svg>
+
+            <div class="clock-face" id="face"></div>
+            <div class="hand hour-hand" id="hour"></div>
+            <div class="hand minute-hand" id="minute"></div>
+            <div class="hand second-hand" id="second"></div>
+            <div class="center-dot"></div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Generate Dial Markers (Ticks)
+        const face = document.getElementById('face');
+        for (let i = 0; i < 60; i++) {
+            const tick = document.createElement('div');
+            tick.className = `tick ${i % 5 === 0 ? 'hour-tick' : 'minute-tick'}`;
+            tick.style.transform = `rotate(${i * 6}deg)`;
+            face.appendChild(tick);
+        }
+
+        // 2. Smooth Clock & Date Logic
+        const hourHand = document.getElementById('hour');
+        const minuteHand = document.getElementById('minute');
+        const secondHand = document.getElementById('second');
+        const dateDisplay = document.getElementById('date-display');
+        const body = document.body;
+
+        function updateClock() {
+            const now = new Date();
+            
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            const secondsDegrees = ((seconds + milliseconds / 1000) / 60) * 360;
+            const minutesDegrees = ((minutes + seconds / 60) / 60) * 360;
+            const hoursDegrees = ((hours % 12 + minutes / 60) / 12) * 360;
+
+            secondHand.style.transform = `rotate(${secondsDegrees}deg)`;
+            minuteHand.style.transform = `rotate(${minutesDegrees}deg)`;
+            hourHand.style.transform = `rotate(${hoursDegrees}deg)`;
+
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            const formattedDate = now.toLocaleDateString(undefined, options);
+            dateDisplay.textContent = formattedDate;
+
+            // Theme Switch (6 AM to 6 PM)
+            if (hours >= 6 && hours < 18) {
+                if (!body.classList.contains('day-theme')) body.classList.add('day-theme');
+            } else {
+                if (body.classList.contains('day-theme')) body.classList.remove('day-theme');
+            }
+        }
+
+        setInterval(updateClock, 30); 
+        updateClock();
+
+        // 3. 3D Tilt & Dynamic Glare Effect
+        const wrapper = document.getElementById('wrapper');
+        const glare = document.getElementById('glare');
+        
+        function handleInteraction(clientX, clientY) {
+            // Calculate Tilt
+            const x = (window.innerWidth / 2 - clientX) / 25; 
+            const y = (window.innerHeight / 2 - clientY) / 25;
+            wrapper.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
+
+            // Calculate Dynamic Glare Position (moves opposite to the tilt for realism)
+            const glareX = (clientX / window.innerWidth) * 100;
+            const glareY = (clientY / window.innerHeight) * 100;
+            
+            // Adjust glare intensity based on theme
+            const glareIntensity = body.classList.contains('day-theme') ? '0.4' : '0.15';
+            glare.style.background = `radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,${glareIntensity}) 0%, rgba(255,255,255,0) 60%)`;
+            glare.style.opacity = '1';
+        }
+
+        document.addEventListener('mousemove', (e) => handleInteraction(e.clientX, e.clientY));
+        document.addEventListener('touchmove', (e) => {
+            handleInteraction(e.touches[0].clientX, e.touches[0].clientY);
+        });
+
+        document.addEventListener('mouseleave', () => {
+            wrapper.style.transform = `rotateY(0deg) rotateX(0deg)`;
+            wrapper.style.transition = `transform 0.5s ease-out`;
+            glare.style.opacity = '0'; // Fade out glare when mouse leaves
+            setTimeout(() => wrapper.style.transition = `transform 0.1s ease-out`, 500);
+        });
+    </script>
+</body>
+</html>
